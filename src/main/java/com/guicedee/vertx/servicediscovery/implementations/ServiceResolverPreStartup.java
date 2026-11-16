@@ -173,26 +173,9 @@ public class ServiceResolverPreStartup implements IGuicePreStartup<ServiceResolv
      */
     public static String envForName(String name, String property, String defaultValue)
     {
-        String normalizedName = name.toUpperCase().replace('-', '_').replace('.', '_');
-        // Try name-scoped: SERVICE_RESOLVER_{NAME}_{PROPERTY}
-        String scopedKey = "SERVICE_RESOLVER_" + normalizedName + "_" + property;
-        String scopedValue = System.getProperty(scopedKey);
-        if (scopedValue == null) scopedValue = System.getenv(scopedKey);
-        if (scopedValue == null) scopedValue = System.getenv(scopedKey.toUpperCase());
-        if (scopedValue != null && !scopedValue.isBlank())
-        {
-            return scopedValue;
-        }
-        // Try global: SERVICE_RESOLVER_{PROPERTY}
-        String globalKey = "SERVICE_RESOLVER_" + property;
-        String globalValue = System.getProperty(globalKey);
-        if (globalValue == null) globalValue = System.getenv(globalKey);
-        if (globalValue == null) globalValue = System.getenv(globalKey.toUpperCase());
-        if (globalValue != null && !globalValue.isBlank())
-        {
-            return globalValue;
-        }
-        return defaultValue;
+        String normalizedName = name.toUpperCase(java.util.Locale.ROOT).replace('-', '_').replace('.', '_');
+        return com.guicedee.client.Environment.getSystemPropertyOrEnvironment(
+                java.util.List.of("SERVICE_RESOLVER_" + normalizedName + "_" + property, "SERVICE_RESOLVER_" + property), defaultValue);
     }
 
     @Override

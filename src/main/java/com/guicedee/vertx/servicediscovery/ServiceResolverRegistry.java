@@ -105,7 +105,7 @@ public class ServiceResolverRegistry {
         }
 
         // Bearer token
-        String bearerToken = ServiceResolverPreStartup.envForName(name, "KUBE_BEARER_TOKEN", options.kubeBearerToken());
+        String bearerToken = options.kubeBearerToken();
         if (bearerToken != null && !bearerToken.isEmpty()) {
             kubeOptions.setBearerToken(bearerToken);
             log.debug("🔑 Bearer token configured for Kubernetes resolver '{}'", name);
