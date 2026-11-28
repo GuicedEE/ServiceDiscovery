@@ -2,7 +2,7 @@ package com.guicedee.vertx.servicediscovery.implementations;
 
 import com.guicedee.client.utils.ClassLoading;
 
-import com.guicedee.client.IGuiceContext;
+import com.guicedee.client.utils.Discovery;
 import com.guicedee.client.services.lifecycle.IGuicePreStartup;
 import com.guicedee.vertx.servicediscovery.ServiceResolverOptions;
 import io.github.classgraph.ClassInfo;
@@ -39,69 +39,78 @@ public class ServiceResolverPreStartup implements IGuicePreStartup<ServiceResolv
     @Override
     public List<Future<Boolean>> onStartup()
     {
-        ScanResult scanResult = IGuiceContext.instance().getScanResult();
-        scanPackageAnnotations(scanResult);
-        scanClassAnnotations(scanResult);
+        var packages = new TreeMap<String, ServiceResolverOptions>();
+        var classes = new TreeMap<String, Declaration>();
+        for (var pkg : Discovery.registeredPackages())
+        {
+            var options = pkg.getDeclaredAnnotation(ServiceResolverOptions.class);
+            if (options != null) packages.put(pkg.getName(), options);
+        }
+        Discovery.registeredClasses().forEach(type -> addClass(classes, type));
+
+        ScanResult scanResult = Discovery.scanResult();
+        if (scanResult != null)
+        {
+            scanPackageAnnotations(scanResult, packages);
+            for (ClassInfo info : scanResult.getClassesWithAnnotation(ServiceResolverOptions.class))
+            {
+                if (!info.getName().endsWith(".package-info")) addClass(classes, ClassLoading.loadClass(info));
+            }
+        }
+
+        // Preserve package defaults followed by class overrides, and use the
+        // same source order whether declarations came from a scan or SPI.
+        var packageOptions = new LinkedHashMap<String, ServiceResolverOptions>();
+        var namedOptions = new LinkedHashMap<String, ServiceResolverOptions>();
+        packages.forEach((name, options) -> register(packageOptions, namedOptions, name, options));
+        classes.values().forEach(declaration -> register(
+                packageOptions, namedOptions, declaration.packageName(), declaration.options()));
+        packageResolverOptions.putAll(packageOptions);
+        namedResolverOptions.putAll(namedOptions);
         log.info("🔍 Discovered {} service resolver configuration(s)", namedResolverOptions.size());
         return List.of(Future.succeededFuture(true));
     }
 
-    private void scanPackageAnnotations(ScanResult scanResult)
+    private void scanPackageAnnotations(ScanResult scanResult, Map<String, ServiceResolverOptions> packages)
     {
-        for (PackageInfo packageInfo : scanResult.getPackageInfo())
+        for (PackageInfo info : scanResult.getPackageInfo())
         {
-            var annotationInfo = packageInfo.getDirectAnnotationInfo(ServiceResolverOptions.class.getName());
-            if (annotationInfo != null)
+            if (info.getDirectAnnotationInfo(ServiceResolverOptions.class.getName()) == null
+                    || packages.containsKey(info.getName())) continue;
+            var packageInfoName = info.getName() + ".package-info";
+            var packageClass = scanResult.getClassInfo(packageInfoName);
+            try
             {
-                try
-                {
-                    // Load the package-info class to get the annotation
-                    Class<?> packageInfoClass = Class.forName(packageInfo.getName() + ".package-info");
-                    ServiceResolverOptions annotation = packageInfoClass.getAnnotation(ServiceResolverOptions.class);
-                    if (annotation != null)
-                    {
-                        ServiceResolverOptions wrapped = wrapOptions(annotation);
-                        String resolverName = wrapped.value();
-                        packageResolverOptions.put(packageInfo.getName(), wrapped);
-                        namedResolverOptions.put(resolverName, wrapped);
-                        log.debug("📋 Found @ServiceResolverOptions on package '{}' (name='{}')",
-                                packageInfo.getName(), resolverName);
-                    }
-                }
-                catch (ClassNotFoundException e)
-                {
-                    log.debug("Could not load package-info for {}: {}", packageInfo.getName(), e.getMessage());
-                }
+                Class<?> type = packageClass == null ? Class.forName(packageInfoName) : ClassLoading.loadClass(packageClass);
+                var options = type.getPackage().getDeclaredAnnotation(ServiceResolverOptions.class);
+                if (options == null) throw new IllegalStateException("Missing service resolver package annotation: " + info.getName());
+                packages.put(info.getName(), options);
+            }
+            catch (ClassNotFoundException failure)
+            {
+                throw new IllegalStateException("Cannot load service resolver package: " + info.getName(), failure);
             }
         }
     }
 
-    private void scanClassAnnotations(ScanResult scanResult)
+    private static void addClass(Map<String, Declaration> classes, Class<?> type)
     {
-        var classesWithAnnotation = scanResult.getClassesWithAnnotation(ServiceResolverOptions.class);
-        for (ClassInfo classInfo : classesWithAnnotation)
-        {
-            if (classInfo.getName().endsWith(".package-info")) continue; // already handled
-            try
-            {
-                Class<?> clazz = ClassLoading.loadClass(classInfo);
-                ServiceResolverOptions annotation = clazz.getAnnotation(ServiceResolverOptions.class);
-                if (annotation != null)
-                {
-                    ServiceResolverOptions wrapped = wrapOptions(annotation);
-                    String resolverName = wrapped.value();
-                    packageResolverOptions.put(classInfo.getPackageName(), wrapped);
-                    namedResolverOptions.put(resolverName, wrapped);
-                    log.debug("📋 Found @ServiceResolverOptions on class '{}' (name='{}')",
-                            classInfo.getName(), resolverName);
-                }
-            }
-            catch (Exception e)
-            {
-                log.error("Error processing @ServiceResolverOptions on class {}", classInfo.getName(), e);
-            }
-        }
+        var options = type.getDeclaredAnnotation(ServiceResolverOptions.class);
+        if (options != null) classes.put(type.getName(), new Declaration(type.getPackageName(), options));
     }
+
+    private static void register(Map<String, ServiceResolverOptions> packages, Map<String, ServiceResolverOptions> names,
+                                 String packageName, ServiceResolverOptions source)
+    {
+        var wrapped = wrapOptions(source);
+        var name = wrapped.value();
+        if (name == null || name.isBlank() || wrapped.type() == null || wrapped.type().isBlank())
+            throw new IllegalArgumentException("Service resolver requires a name and type in package " + packageName);
+        packages.put(packageName, wrapped);
+        names.put(name, wrapped);
+    }
+
+    private record Declaration(String packageName, ServiceResolverOptions options) {}
 
     /**
      * Wraps a source annotation with environment variable resolution.
