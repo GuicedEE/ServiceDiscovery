@@ -1,7 +1,7 @@
 # GuicedEE Vert.x Service Discovery
 
 [![Build](https://github.com/GuicedEE/GuicedVertxServiceDiscovery/actions/workflows/build.yml/badge.svg)](https://github.com/GuicedEE/GuicedVertxServiceDiscovery/actions/workflows/build.yml)
-[![Maven Central](https://img.shields.io/maven-central/v/com.guicedee/service-discovery)](https://github.com/GuicedEE/GuicedVertxServiceDiscovery)
+[![Maven Central](https://img.shields.io/maven-central/v/guiced.net/service-discovery)](https://github.com/GuicedEE/GuicedVertxServiceDiscovery)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue)](https://www.apache.org/licenses/LICENSE-2.0)
 
 ![Java 25+](https://img.shields.io/badge/Java-25%2B-green)
@@ -16,7 +16,7 @@ Built on [Vert.x 5](https://vertx.io/) · [Vert.x Service Resolver](https://vert
 
 ```xml
 <dependency>
-  <groupId>com.guicedee</groupId>
+  <groupId>guiced.net</groupId>
   <artifactId>service-discovery</artifactId>
 </dependency>
 ```
@@ -25,7 +25,7 @@ Built on [Vert.x 5](https://vertx.io/) · [Vert.x Service Resolver](https://vert
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("com.guicedee:service-discovery:2.4.1")
+implementation("guiced.net:service-discovery:2.6.0")
 ```
 </details>
 
@@ -191,7 +191,7 @@ module my.app {
 
 ### runtime-autoconfigure (optional)
 
-When `com.guicedee:runtime-autoconfigure` is on the classpath and type is `"auto"`:
+When `guiced.net:runtime-autoconfigure` is on the classpath and type is `"auto"`:
 
 ```java
 @AzureContainerApps
@@ -203,7 +203,7 @@ The auto resolver detects `KUBERNETES_SERVICE_HOST` (set by Azure/ECS/GKE) and c
 
 ### telemetry (optional)
 
-When `com.guicedee:telemetry` is on the classpath, all service resolution activity is traced with OpenTelemetry resource attributes:
+When `guiced.net:telemetry` is on the classpath, all service resolution activity is traced with OpenTelemetry resource attributes:
 
 - `service.name` — from `RuntimeEnvironment.serviceName()`
 - `cloud.provider` — `azure-container-apps`, `aws-ecs`, etc.
