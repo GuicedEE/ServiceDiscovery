@@ -25,7 +25,7 @@ Built on [Vert.x 5](https://vertx.io/) · [Vert.x Service Resolver](https://vert
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("guiced.net:service-discovery:2.6.0")
+implementation("guiced.net:service-discovery:2.7.0-SNAPSHOT")
 ```
 </details>
 
