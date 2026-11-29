@@ -1,4 +1,4 @@
-# GuicedEE Vert.x Service Discovery
+# Guiced Vert.x Service Discovery
 
 [![Build](https://github.com/GuicedEE/GuicedVertxServiceDiscovery/actions/workflows/build.yml/badge.svg)](https://github.com/GuicedEE/GuicedVertxServiceDiscovery/actions/workflows/build.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/guiced.net/service-discovery)](https://github.com/GuicedEE/GuicedVertxServiceDiscovery)
@@ -8,7 +8,7 @@
 ![Guice 7](https://img.shields.io/badge/Guice-7%2B-green)
 ![Vert.X 5](https://img.shields.io/badge/Vert.x-5%2B-green)
 
-Integrates the **Vert.x Service Resolver** into the GuicedEE lifecycle, providing client-side service discovery via Kubernetes endpoints or DNS SRV records with built-in load balancing.
+Integrates the **Vert.x Service Resolver** into the Guiced lifecycle, providing client-side service discovery via Kubernetes endpoints or DNS SRV records with built-in load balancing.
 
 Built on [Vert.x 5](https://vertx.io/) · [Vert.x Service Resolver](https://vertx.io/docs/vertx-service-resolver/java/) · [Google Guice](https://github.com/google/guice) · JPMS module `com.guicedee.vertx.servicediscovery` · Java 25+
 

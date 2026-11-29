@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * <h2>How the modules interact:</h2>
  * <pre>
  * ┌─────────────────────────────────────────────────────────────────────────┐
- * │                    GuicedEE Application Startup                         │
+ * │                    Guiced Application Startup                         │
  * │                                                                         │
  * │  1. TelemetryPreStartup (sortOrder MIN+35)                             │
  * │     - Initializes OpenTelemetry SDK                                     │
@@ -115,7 +115,7 @@ class CloudIntegrationFlowTest
         System.setProperty("KUBERNETES_SERVICE_HOST", "10.0.0.1");
         System.setProperty("KUBERNETES_SERVICE_PORT", "443");
 
-        // Boot GuicedEE — this triggers the full startup chain:
+        // Boot Guiced — this triggers the full startup chain:
         // TelemetryPreStartup → RuntimeAutoConfigurePreStartup → VertXPreStartup → ServiceResolverPreStartup
         IGuiceContext.registerModule("com.guicedee.vertx.servicediscovery.test");
         IGuiceContext.instance().inject();

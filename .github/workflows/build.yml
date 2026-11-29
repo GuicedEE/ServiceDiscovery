@@ -1,4 +1,4 @@
-name: GuicedEE Service Discovery
+name: Guiced Service Discovery
 on:
   workflow_dispatch:
     inputs:
@@ -29,7 +29,7 @@ jobs:
     uses: GuicedEE/Workflows/.github/workflows/projects.yml@master
     with:
       baseDir: ''
-      name: 'GuicedEE Service Discovery'
+      name: 'Guiced Service Discovery'
       sonarProjectName: 'GuicedEE_GuicedVertxServiceDiscovery'
       sonarOrganization: 'guicedee'
       skipDeploy: 'true'
@@ -42,7 +42,7 @@ jobs:
     uses: GuicedEE/Workflows/.github/workflows/projects.yml@master
     with:
       baseDir: ''
-      name: 'GuicedEE Service Discovery'
+      name: 'Guiced Service Discovery'
       sonarProjectName: 'GuicedEE_GuicedVertxServiceDiscovery'
       sonarOrganization: 'guicedee'
       publishToCentral: ${{inputs.centralRelease}}
