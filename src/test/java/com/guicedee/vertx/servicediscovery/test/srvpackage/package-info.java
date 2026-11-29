@@ -2,4 +2,3 @@
 package com.guicedee.vertx.servicediscovery.test.srvpackage;
 
 import com.guicedee.vertx.servicediscovery.ServiceResolverOptions;
-

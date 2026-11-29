@@ -95,11 +95,9 @@ import static org.junit.jupiter.api.Assertions.*;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Tag("integration")
-class CloudIntegrationFlowTest
-{
+class CloudIntegrationFlowTest {
     @BeforeAll
-    void setUp()
-    {
+    void setUp() {
         // ─── Simulate Azure Container Apps environment ───
         // These env vars are automatically injected by Azure when your container runs.
         // Locally we set them as system properties to simulate.
@@ -108,7 +106,8 @@ class CloudIntegrationFlowTest
         System.setProperty("CONTAINER_APP_PORT", "8080");
         System.setProperty("CONTAINER_APP_REVISION", "guicedee-website--0000004");
         System.setProperty("CONTAINER_APP_REPLICA_NAME", "guicedee-website--0000004-7f8d9c4b2-xk9m2");
-        System.setProperty("CONTAINER_APP_HOSTNAME", "guicedee-website.whitegrass-2e17714c.ukwest.azurecontainerapps.io");
+        System.setProperty(
+                "CONTAINER_APP_HOSTNAME", "guicedee-website.whitegrass-2e17714c.ukwest.azurecontainerapps.io");
         System.setProperty("AZURE_REGION", "ukwest");
 
         // ─── Simulate Kubernetes environment (Azure Container Apps runs on K8s) ───
@@ -122,8 +121,7 @@ class CloudIntegrationFlowTest
     }
 
     @AfterAll
-    void tearDown()
-    {
+    void tearDown() {
         IGuiceContext.instance().destroy();
         System.clearProperty("CONTAINER_APP_NAME");
         System.clearProperty("CONTAINER_APP_ENV_DNS_SUFFIX");
@@ -142,13 +140,12 @@ class CloudIntegrationFlowTest
 
     @Test
     @Order(1)
-    void testRuntimeAutoconfigureDetectsAzure()
-    {
+    void testRuntimeAutoconfigureDetectsAzure() {
         Optional<RuntimeEnvironment> env = RuntimeAutoConfigurePreStartup.current();
 
         assertTrue(env.isPresent(), """
                 RuntimeEnvironment should be detected.
-                
+
                 HOW IT WORKS:
                 1. Your package-info.java has @AzureContainerApps annotation
                 2. RuntimeAutoConfigurePreStartup scans for this annotation
@@ -181,8 +178,7 @@ class CloudIntegrationFlowTest
 
     @Test
     @Order(2)
-    void testServiceDiscoveryResolvesFromPackageAnnotation()
-    {
+    void testServiceDiscoveryResolvesFromPackageAnnotation() {
         // The kubepackage has @ServiceResolverOptions(type = "kubernetes")
         // The srvpackage has @ServiceResolverOptions(type = "srv")
         AddressResolver<ServiceAddress> kubeResolver = ServiceResolverRegistry.getResolver("test-kube");
@@ -190,7 +186,7 @@ class CloudIntegrationFlowTest
 
         assertNotNull(kubeResolver, """
                 Kube resolver should be created.
-                
+
                 HOW IT WORKS:
                 1. ServiceResolverPreStartup scans packages for @ServiceResolverOptions
                 2. Finds 'test-kube' with type='kubernetes' on kubepackage/package-info.java
@@ -206,25 +202,25 @@ class CloudIntegrationFlowTest
 
     @Test
     @Order(3)
-    void testAutoResolverUsesKubernetesWhenDetected()
-    {
+    void testAutoResolverUsesKubernetesWhenDetected() {
         // When KUBERNETES_SERVICE_HOST is present, the "auto" resolver should pick Kubernetes
         // This demonstrates: runtime-autoconfigure tells us we're on Azure (which uses K8s)
         // and service-discovery's auto-resolver detects KUBERNETES_SERVICE_HOST → uses KubeResolver
 
-        assertTrue(System.getProperty("KUBERNETES_SERVICE_HOST") != null
+        assertTrue(
+                System.getProperty("KUBERNETES_SERVICE_HOST") != null
                         || System.getenv("KUBERNETES_SERVICE_HOST") != null,
                 "K8s host should be set (simulated)");
 
         System.out.println("""
                 ✅ Auto-resolver behavior explanation:
-                   
+
                    When type="auto" in @ServiceResolverOptions:
                    1. First checks IServiceResolverProvider SPIs for type="auto"
                    2. If runtime-autoconfigure is on classpath and provides one → uses it
                    3. Else checks KUBERNETES_SERVICE_HOST env var → KubeResolver
                    4. Else fallback → SrvResolver (DNS)
-                   
+
                    In Azure Container Apps:
                    - KUBERNETES_SERVICE_HOST is always set (it's K8s underneath)
                    - So auto-resolver will use KubeResolver
@@ -238,8 +234,7 @@ class CloudIntegrationFlowTest
 
     @Test
     @Order(4)
-    void testTelemetryIntegrationExplanation()
-    {
+    void testTelemetryIntegrationExplanation() {
         // This test explains what happens when telemetry is ALSO on the classpath.
         // We don't add telemetry as a dependency in service-discovery (it's optional),
         // but we document the integration pattern.
@@ -250,19 +245,19 @@ class CloudIntegrationFlowTest
                 ═══════════════════════════════════════════════════════════════
                 TELEMETRY INTEGRATION (when guiced.net:telemetry is on classpath)
                 ═══════════════════════════════════════════════════════════════
-                
+
                 When the telemetry module is present:
-                
+
                 1. TelemetryPreStartup runs at sortOrder MIN+35 (BEFORE runtime-autoconfigure)
                    - Initializes OpenTelemetry SDK
                    - Sets Resource attributes: service.name, service.version, deployment.environment
-                
+
                 2. RuntimeAutoConfigurePreStartup runs at sortOrder MIN+50
                    - Detects cloud environment
                    - The detected RuntimeEnvironment can be used to ENRICH telemetry
-                
+
                 3. To bridge them, you would implement GuiceTelemetryRegistration SPI:
-                
+
                    public class CloudTelemetryEnricher implements GuiceTelemetryRegistration {
                        @Override
                        public OpenTelemetry configure(OpenTelemetry otel) {
@@ -271,15 +266,15 @@ class CloudIntegrationFlowTest
                            return otel;
                        }
                    }
-                
+
                    OR simply set env vars that OpenTelemetry SDK reads:
                    - OTEL_SERVICE_NAME = runtime.serviceName()
                    - OTEL_RESOURCE_ATTRIBUTES = cloud.provider=azure,cloud.region=ukwest
-                
+
                 ═══════════════════════════════════════════════════════════════
                 WHAT TELEMETRY ADDS TO EVERY SPAN:
                 ═══════════════════════════════════════════════════════════════
-                
+
                 Resource attributes (attached to EVERY span):
                 """);
 
@@ -293,27 +288,27 @@ class CloudIntegrationFlowTest
         }
 
         System.out.println("""
-                
+
                 When you use @Trace on a method:
                    @Trace("resolve-service")
                    public Uni<SocketAddress> resolveService(String serviceName) { ... }
-                
+
                 The resulting span includes:
                    - span.name = "resolve-service"
                    - span.kind = INTERNAL
                    - All resource attributes above are inherited
                    - Any @SpanAttribute parameters are added as span attributes
-                
+
                 This means in your observability tool (Grafana/Tempo/Jaeger):
                    - You can filter by cloud.provider = "azure-container-apps"
                    - You can group by cloud.region
                    - You can see which service.instance.id (replica) handled the request
                    - You can trace service-to-service calls across your container apps
-                
+
                 ═══════════════════════════════════════════════════════════════
                 PRACTICAL SETUP:
                 ═══════════════════════════════════════════════════════════════
-                
+
                 In your pom.xml:
                    <dependency>
                        <groupId>guiced.net</groupId>
@@ -328,7 +323,7 @@ class CloudIntegrationFlowTest
                        <groupId>guiced.net</groupId>
                        <artifactId>telemetry</artifactId>
                    </dependency>
-                
+
                 In package-info.java:
                    @AzureContainerApps
                    @ServiceResolverOptions(value = "my-services", type = "auto")
@@ -343,8 +338,7 @@ class CloudIntegrationFlowTest
 
     @Test
     @Order(5)
-    void testRuntimeEnvironmentAccessibleAnywhere()
-    {
+    void testRuntimeEnvironmentAccessibleAnywhere() {
         // After startup, any code can check the runtime environment:
         Optional<RuntimeEnvironment> env = RuntimeAutoConfigurePreStartup.current();
         assertTrue(env.isPresent());
@@ -357,8 +351,7 @@ class CloudIntegrationFlowTest
             default -> "auto";
         };
 
-        assertEquals("kubernetes", resolverType,
-                "Azure Container Apps uses Kubernetes under the hood");
+        assertEquals("kubernetes", resolverType, "Azure Container Apps uses Kubernetes under the hood");
 
         System.out.println("✅ RuntimeEnvironment → resolver type mapping:");
         System.out.println("   " + runtime.provider() + " → " + resolverType);
@@ -367,6 +360,3 @@ class CloudIntegrationFlowTest
         System.out.println("   which queries the K8s Endpoints API to find service pod IPs.");
     }
 }
-
-
-

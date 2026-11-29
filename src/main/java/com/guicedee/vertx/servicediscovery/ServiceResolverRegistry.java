@@ -28,8 +28,7 @@ public class ServiceResolverRegistry {
     @Getter
     private static final Map<String, AddressResolver<ServiceAddress>> resolvers = new ConcurrentHashMap<>();
 
-    private ServiceResolverRegistry() {
-    }
+    private ServiceResolverRegistry() {}
 
     /**
      * Gets or creates a resolver by name.
@@ -51,7 +50,8 @@ public class ServiceResolverRegistry {
     }
 
     private static AddressResolver<ServiceAddress> createResolver(String name) {
-        ServiceResolverOptions options = ServiceResolverPreStartup.getNamedResolverOptions().get(name);
+        ServiceResolverOptions options =
+                ServiceResolverPreStartup.getNamedResolverOptions().get(name);
         if (options == null) {
             log.warn("⚠️ No @ServiceResolverOptions configuration found for resolver '{}'", name);
             return null;
@@ -83,8 +83,7 @@ public class ServiceResolverRegistry {
 
         // Trust all certificates if configured (useful for local/dev clusters)
         boolean trustAll = Boolean.parseBoolean(
-                ServiceResolverPreStartup.envForName(name, "KUBE_TRUST_ALL", String.valueOf(options.kubeTrustAll()))
-        );
+                ServiceResolverPreStartup.envForName(name, "KUBE_TRUST_ALL", String.valueOf(options.kubeTrustAll())));
         if (trustAll) {
             var httpOpts = kubeOptions.getHttpClientOptions();
             if (httpOpts == null) {
@@ -141,7 +140,8 @@ public class ServiceResolverRegistry {
     public static AddressResolver<ServiceAddress> resolveForClass(Class<?> clazz) {
         String packageName = clazz.getPackageName();
         while (!packageName.isEmpty()) {
-            ServiceResolverOptions options = ServiceResolverPreStartup.getPackageResolverOptions().get(packageName);
+            ServiceResolverOptions options =
+                    ServiceResolverPreStartup.getPackageResolverOptions().get(packageName);
             if (options != null) {
                 return getResolver(options.value());
             }
@@ -176,7 +176,10 @@ public class ServiceResolverRegistry {
             if ("auto".equals(resolverProvider.type())) {
                 var resolver = resolverProvider.create(name, options);
                 if (resolver != null) {
-                    log.info("🔌 Auto resolver '{}' provided by: {}", name, resolverProvider.getClass().getName());
+                    log.info(
+                            "🔌 Auto resolver '{}' provided by: {}",
+                            name,
+                            resolverProvider.getClass().getName());
                     return resolver;
                 }
             }
@@ -198,20 +201,26 @@ public class ServiceResolverRegistry {
      * Delegates resolver creation to SPI providers for types not natively supported.
      */
     @SuppressWarnings("unchecked")
-    private static AddressResolver<ServiceAddress> createFromProvider(String name, String type, ServiceResolverOptions options) {
+    private static AddressResolver<ServiceAddress> createFromProvider(
+            String name, String type, ServiceResolverOptions options) {
         var providers = IGuiceContext.loaderToSet(ServiceLoader.load(IServiceResolverProvider.class));
         for (var provider : providers) {
             IServiceResolverProvider<?> resolverProvider = (IServiceResolverProvider<?>) provider;
             if (type.equals(resolverProvider.type())) {
-                log.info("🔌 Delegating resolver '{}' (type='{}') to provider: {}",
-                        name, type, resolverProvider.getClass().getName());
+                log.info(
+                        "🔌 Delegating resolver '{}' (type='{}') to provider: {}",
+                        name,
+                        type,
+                        resolverProvider.getClass().getName());
                 return resolverProvider.create(name, options);
             }
         }
-        log.warn("⚠️ No resolver provider found for type '{}' (resolver '{}'). " +
-                "Supported built-in types: kubernetes, srv. " +
-                "Provide an IServiceResolverProvider implementation for custom types.", type, name);
+        log.warn(
+                "⚠️ No resolver provider found for type '{}' (resolver '{}'). "
+                        + "Supported built-in types: kubernetes, srv. "
+                        + "Provide an IServiceResolverProvider implementation for custom types.",
+                type,
+                name);
         return null;
     }
 }
-

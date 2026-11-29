@@ -5,9 +5,8 @@ open module com.guicedee.vertx.servicediscovery.test {
     requires com.google.guice;
     requires io.vertx.core;
     requires io.vertx.serviceresolver;
-
     requires org.junit.jupiter;
 
-    provides com.guicedee.client.services.IGuiceDiscovery
-            with com.guicedee.vertx.servicediscovery.test.ResolverSpiDiscoveryTest.Fixture;
+    provides com.guicedee.client.services.IGuiceDiscovery with
+            com.guicedee.vertx.servicediscovery.test.ResolverSpiDiscoveryTest.Fixture;
 }

@@ -14,14 +14,11 @@ import lombok.extern.log4j.Log4j2;
  * so they can be injected via {@code @Inject @Named("resolverName")}.
  */
 @Log4j2
-public class ServiceResolverModule extends AbstractModule implements IGuiceModule<ServiceResolverModule>
-{
+public class ServiceResolverModule extends AbstractModule implements IGuiceModule<ServiceResolverModule> {
     @Override
-    protected void configure()
-    {
+    protected void configure() {
         var resolvers = ServiceResolverRegistry.getResolvers();
-        for (var entry : resolvers.entrySet())
-        {
+        for (var entry : resolvers.entrySet()) {
             String name = entry.getKey();
             bind(new TypeLiteral<AddressResolver<ServiceAddress>>() {})
                     .annotatedWith(Names.named(name))
@@ -30,17 +27,13 @@ public class ServiceResolverModule extends AbstractModule implements IGuiceModul
         }
 
         // Bind default (unnamed) if there's exactly one or a "default" named resolver
-        if (resolvers.containsKey("default"))
-        {
+        if (resolvers.containsKey("default")) {
             bind(new TypeLiteral<AddressResolver<ServiceAddress>>() {})
                     .toProvider(() -> ServiceResolverRegistry.getResolver("default"));
-        }
-        else if (resolvers.size() == 1)
-        {
+        } else if (resolvers.size() == 1) {
             String onlyName = resolvers.keySet().iterator().next();
             bind(new TypeLiteral<AddressResolver<ServiceAddress>>() {})
                     .toProvider(() -> ServiceResolverRegistry.getResolver(onlyName));
         }
     }
 }
-

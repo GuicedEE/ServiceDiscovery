@@ -16,8 +16,7 @@ import java.lang.annotation.Target;
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.PACKAGE, ElementType.TYPE})
-public @interface ServiceResolverOptions
-{
+public @interface ServiceResolverOptions {
     /**
      * @return Logical name for this resolver configuration (used in env var lookups).
      */
@@ -93,4 +92,3 @@ public @interface ServiceResolverOptions
      */
     String loadBalancer() default "round_robin";
 }
-

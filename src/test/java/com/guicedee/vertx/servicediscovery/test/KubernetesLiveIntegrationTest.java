@@ -36,11 +36,9 @@ import static org.junit.jupiter.api.Assertions.*;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Tag("kubernetes")
-public class KubernetesLiveIntegrationTest
-{
+public class KubernetesLiveIntegrationTest {
     @BeforeAll
-    void setUp() throws Exception
-    {
+    void setUp() throws Exception {
         // Fetch bearer token dynamically from the K8s service account secret
         String token = fetchKubeBearerToken();
         assertNotNull(token, "Bearer token must be retrievable from cluster");
@@ -57,8 +55,7 @@ public class KubernetesLiveIntegrationTest
     }
 
     @AfterAll
-    void tearDown()
-    {
+    void tearDown() {
         IGuiceContext.instance().destroy();
         System.clearProperty("SERVICE_RESOLVER_KUBE_LIVE_KUBE_PORT");
         System.clearProperty("SERVICE_RESOLVER_KUBE_LIVE_KUBE_HOST");
@@ -67,20 +64,24 @@ public class KubernetesLiveIntegrationTest
         System.clearProperty("SERVICE_RESOLVER_KUBE_LIVE_KUBE_BEARER_TOKEN");
     }
 
-    private String fetchKubeBearerToken() throws Exception
-    {
-        ProcessBuilder pb = new ProcessBuilder("kubectl", "get", "secret", "discovery-test-sa-token",
-                "-n", "service-discovery-test", "-o", "jsonpath={.data.token}");
+    private String fetchKubeBearerToken() throws Exception {
+        ProcessBuilder pb = new ProcessBuilder(
+                "kubectl",
+                "get",
+                "secret",
+                "discovery-test-sa-token",
+                "-n",
+                "service-discovery-test",
+                "-o",
+                "jsonpath={.data.token}");
         pb.redirectErrorStream(true);
         Process process = pb.start();
         String base64Token;
-        try (var reader = new BufferedReader(new InputStreamReader(process.getInputStream())))
-        {
+        try (var reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
             base64Token = reader.lines().collect(Collectors.joining());
         }
         process.waitFor(10, TimeUnit.SECONDS);
-        if (base64Token == null || base64Token.isBlank())
-        {
+        if (base64Token == null || base64Token.isBlank()) {
             return null;
         }
         return new String(java.util.Base64.getDecoder().decode(base64Token));
@@ -88,8 +89,7 @@ public class KubernetesLiveIntegrationTest
 
     @Test
     @Order(1)
-    void testKubeResolverCreatedForLiveCluster()
-    {
+    void testKubeResolverCreatedForLiveCluster() {
         AddressResolver<ServiceAddress> resolver = ServiceResolverRegistry.getResolver("kube-live");
         assertNotNull(resolver, "Kubernetes resolver should be created for 'kube-live'");
         System.out.println("✅ Live Kubernetes resolver created successfully for Docker Desktop cluster");
@@ -97,19 +97,19 @@ public class KubernetesLiveIntegrationTest
 
     @Test
     @Order(2)
-    void testPackageBasedResolverLookupForLiveKube()
-    {
+    void testPackageBasedResolverLookupForLiveKube() {
         AddressResolver<ServiceAddress> resolver = ServiceResolverRegistry.resolveForClass(KubeLiveServiceClient.class);
         assertNotNull(resolver, "Should resolve Kube resolver for KubeLiveServiceClient class");
-        assertSame(ServiceResolverRegistry.getResolver("kube-live"), resolver,
+        assertSame(
+                ServiceResolverRegistry.getResolver("kube-live"),
+                resolver,
                 "Package-based lookup should return the same live Kube resolver");
         System.out.println("✅ Package-based resolver lookup works for live Kubernetes package");
     }
 
     @Test
     @Order(3)
-    void testResolveAndConnectToKubernetesService() throws Exception
-    {
+    void testResolveAndConnectToKubernetesService() throws Exception {
         Vertx vertx = VertXPreStartup.getVertx();
         assertNotNull(vertx, "Vertx instance should be available after startup");
 
@@ -117,9 +117,8 @@ public class KubernetesLiveIntegrationTest
         assertNotNull(resolver, "kube-live resolver must exist");
 
         // Create an HTTP client that uses the Kubernetes service resolver
-        HttpClient client = vertx.httpClientBuilder()
-                .withAddressResolver(resolver)
-                .build();
+        HttpClient client =
+                vertx.httpClientBuilder().withAddressResolver(resolver).build();
 
         CountDownLatch latch = new CountDownLatch(1);
         AtomicInteger statusCode = new AtomicInteger(-1);
@@ -148,29 +147,26 @@ public class KubernetesLiveIntegrationTest
 
         assertTrue(latch.await(30, TimeUnit.SECONDS), "Request should complete within 30 seconds");
 
-        if (error.get() != null)
-        {
+        if (error.get() != null) {
             String msg = error.get().getMessage();
             // If the error is about connecting to a pod IP, the resolution WORKED.
             // Docker Desktop doesn't route pod IPs to the host, so connectivity fails.
-            if (msg != null && msg.contains("10.244"))
-            {
+            if (msg != null && msg.contains("10.244")) {
                 System.out.println("✅ Kubernetes service resolution SUCCEEDED — resolved 'hello-service' to pod IP");
-                System.out.println("   (Direct pod IP connectivity is expected to fail on Docker Desktop host networking)");
+                System.out.println(
+                        "   (Direct pod IP connectivity is expected to fail on Docker Desktop host networking)");
                 System.out.println("   Resolved address: " + msg);
-            }
-            else
-            {
+            } else {
                 fail("❌ Service resolution/connection failed unexpectedly: " + msg);
             }
-        }
-        else
-        {
+        } else {
             assertEquals(200, statusCode.get(), "Should get HTTP 200 from nginx");
             assertNotNull(responseBody.get());
-            assertTrue(responseBody.get().contains("nginx") || responseBody.get().contains("Welcome"),
+            assertTrue(
+                    responseBody.get().contains("nginx") || responseBody.get().contains("Welcome"),
                     "Response should be nginx welcome page");
-            System.out.println("✅ Successfully resolved and connected to 'hello-service' via Kubernetes service discovery!");
+            System.out.println(
+                    "✅ Successfully resolved and connected to 'hello-service' via Kubernetes service discovery!");
             System.out.println("   Response status: " + statusCode.get());
             System.out.println("   Response length: " + responseBody.get().length() + " bytes");
         }
@@ -178,8 +174,7 @@ public class KubernetesLiveIntegrationTest
 
     @Test
     @Order(4)
-    void testServiceIsAccessibleViaNodePort() throws Exception
-    {
+    void testServiceIsAccessibleViaNodePort() throws Exception {
         // Verify the actual nginx service is running by connecting via NodePort (30080)
         // This confirms the deployment is working — the resolver correctly found it above
         Vertx vertx = VertXPreStartup.getVertx();
@@ -209,17 +204,18 @@ public class KubernetesLiveIntegrationTest
                 });
 
         assertTrue(latch.await(10, TimeUnit.SECONDS), "NodePort request should complete within 10 seconds");
-        assertNull(error.get(), "NodePort connection should succeed: " + (error.get() != null ? error.get().getMessage() : ""));
+        assertNull(
+                error.get(),
+                "NodePort connection should succeed: "
+                        + (error.get() != null ? error.get().getMessage() : ""));
         assertEquals(200, statusCode.get(), "Should get HTTP 200 from nginx via NodePort");
-        assertTrue(responseBody.get().contains("nginx") || responseBody.get().contains("Welcome"),
+        assertTrue(
+                responseBody.get().contains("nginx") || responseBody.get().contains("Welcome"),
                 "Response should be nginx welcome page");
         System.out.println("✅ Service is accessible via NodePort — full end-to-end verified!");
-        System.out.println("   Response: " + responseBody.get().substring(0, Math.min(100, responseBody.get().length())) + "...");
+        System.out.println("   Response: "
+                + responseBody
+                        .get()
+                        .substring(0, Math.min(100, responseBody.get().length())) + "...");
     }
 }
-
-
-
-
-
-

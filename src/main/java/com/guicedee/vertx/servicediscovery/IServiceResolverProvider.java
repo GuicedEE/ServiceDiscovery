@@ -14,8 +14,7 @@ import io.vertx.serviceresolver.ServiceAddress;
  * Implementations are discovered via {@link java.util.ServiceLoader} and matched
  * by the {@link #type()} they support.
  */
-public interface IServiceResolverProvider<J extends IServiceResolverProvider<J>> extends IDefaultService<J>
-{
+public interface IServiceResolverProvider<J extends IServiceResolverProvider<J>> extends IDefaultService<J> {
     /**
      * @return The resolver type string this provider handles (e.g. "consul").
      */
@@ -30,4 +29,3 @@ public interface IServiceResolverProvider<J extends IServiceResolverProvider<J>>
      */
     AddressResolver<ServiceAddress> create(String name, ServiceResolverOptions options);
 }
-
