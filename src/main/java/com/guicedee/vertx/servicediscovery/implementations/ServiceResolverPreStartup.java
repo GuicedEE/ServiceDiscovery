@@ -4,7 +4,9 @@ import com.guicedee.client.utils.ClassLoading;
 
 import com.guicedee.client.utils.Discovery;
 import com.guicedee.client.services.lifecycle.IGuicePreStartup;
+import com.guicedee.client.services.lifecycle.IGuicePreDestroy;
 import com.guicedee.vertx.servicediscovery.ServiceResolverOptions;
+import com.guicedee.vertx.servicediscovery.ServiceResolverRegistry;
 import io.github.classgraph.ClassInfo;
 import io.github.classgraph.PackageInfo;
 import io.github.classgraph.ScanResult;
@@ -22,7 +24,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * and registers resolver configurations for binding.
  */
 @Log4j2
-public class ServiceResolverPreStartup implements IGuicePreStartup<ServiceResolverPreStartup> {
+public class ServiceResolverPreStartup implements IGuicePreStartup<ServiceResolverPreStartup>,
+        IGuicePreDestroy<ServiceResolverPreStartup> {
     /**
      * Package name → resolved options for that package's resolver.
      */
@@ -34,6 +37,13 @@ public class ServiceResolverPreStartup implements IGuicePreStartup<ServiceResolv
      */
     @Getter
     private static final Map<String, ServiceResolverOptions> namedResolverOptions = new ConcurrentHashMap<>();
+
+    @Override
+    public void onDestroy() {
+        packageResolverOptions.clear();
+        namedResolverOptions.clear();
+        ServiceResolverRegistry.clearDiscoveredResolvers();
+    }
 
     @Override
     public List<Future<Boolean>> onStartup() {

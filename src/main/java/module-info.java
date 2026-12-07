@@ -1,5 +1,6 @@
 import com.guicedee.client.services.lifecycle.IGuiceModule;
 import com.guicedee.client.services.lifecycle.IGuicePostStartup;
+import com.guicedee.client.services.lifecycle.IGuicePreDestroy;
 import com.guicedee.client.services.lifecycle.IGuicePreStartup;
 import com.guicedee.vertx.servicediscovery.implementations.ServiceResolverModule;
 import com.guicedee.vertx.servicediscovery.implementations.ServiceResolverPostStartup;
@@ -16,6 +17,8 @@ module com.guicedee.vertx.servicediscovery {
     requires static lombok;
 
     provides IGuicePreStartup with
+            ServiceResolverPreStartup;
+    provides IGuicePreDestroy with
             ServiceResolverPreStartup;
     provides IGuicePostStartup with
             ServiceResolverPostStartup;

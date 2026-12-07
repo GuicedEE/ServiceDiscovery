@@ -1,6 +1,8 @@
 package com.guicedee.vertx.servicediscovery.test;
 
 import com.guicedee.client.services.IGuiceDiscovery;
+import com.guicedee.client.IGuiceContext;
+import com.guicedee.vertx.servicediscovery.ServiceResolverRegistry;
 import com.guicedee.vertx.servicediscovery.implementations.ServiceResolverPreStartup;
 import com.guicedee.vertx.servicediscovery.test.kubepackage.KubeServiceClient;
 import org.junit.jupiter.api.Test;
@@ -13,8 +15,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class ResolverSpiDiscoveryTest {
     @Test
@@ -49,14 +50,45 @@ public class ResolverSpiDiscoveryTest {
         }
     }
 
-    public static void main(String[] args) {
-        assertTrue(new ServiceResolverPreStartup().onStartup().getFirst().result());
-        var named = ServiceResolverPreStartup.getNamedResolverOptions();
-        assertEquals("kubernetes", named.get("test-kube").type());
-        var packages = ServiceResolverPreStartup.getPackageResolverOptions();
-        assertEquals(
-                "test-kube",
-                packages.get(KubeServiceClient.class.getPackageName()).value());
+    public static void main(String[] args) throws Exception {
+        var context = IGuiceContext.instance();
+        var borrowed = io.vertx.core.net.AddressResolver.<io.vertx.serviceresolver.ServiceAddress>mappingResolver(
+                ignored -> List.of(io.vertx.core.net.SocketAddress.inetSocketAddress(1234, "127.0.0.1")));
+        ServiceResolverRegistry.getResolvers().put("borrowed", borrowed);
+        try {
+            System.setProperty("SERVICE_RESOLVER_TEST_KUBE_KUBE_PORT", "1234");
+            var firstInjector = start(context);
+            var named = ServiceResolverPreStartup.getNamedResolverOptions();
+            assertEquals("kubernetes", named.get("test-kube").type());
+            assertEquals(1234, named.get("test-kube").kubePort());
+            var packages = ServiceResolverPreStartup.getPackageResolverOptions();
+            assertEquals("test-kube", packages.get(KubeServiceClient.class.getPackageName()).value());
+            var key = com.google.inject.Key.get(
+                    new com.google.inject.TypeLiteral<io.vertx.core.net.AddressResolver<io.vertx.serviceresolver.ServiceAddress>>() {},
+                    com.google.inject.name.Names.named("test-kube"));
+            var first = firstInjector.getInstance(key);
+            assertSame(first, ServiceResolverRegistry.getResolver("test-kube"));
+            context.destroy();
+            assertTrue(named.isEmpty());
+            assertTrue(packages.isEmpty());
+            assertFalse(ServiceResolverRegistry.getResolvers().containsKey("test-kube"));
+
+            System.setProperty("SERVICE_RESOLVER_TEST_KUBE_KUBE_PORT", "2345");
+            var secondInjector = start(context);
+            assertEquals(2345, named.get("test-kube").kubePort());
+            assertNotSame(first, secondInjector.getInstance(key));
+            assertSame(borrowed, ServiceResolverRegistry.getResolver("borrowed"));
+        } finally {
+            context.destroy();
+            assertSame(borrowed, ServiceResolverRegistry.getResolvers().remove("borrowed"));
+        }
+    }
+
+    private static com.google.inject.Injector start(IGuiceContext context) throws Exception {
+        IGuiceContext.registerModule(ResolverSpiDiscoveryTest.class);
+        var injector = context.inject();
+        context.getLoadingFinished().toCompletionStage().toCompletableFuture().get(10, TimeUnit.SECONDS);
+        return injector;
     }
 
     public static final class Fixture implements IGuiceDiscovery<Fixture> {

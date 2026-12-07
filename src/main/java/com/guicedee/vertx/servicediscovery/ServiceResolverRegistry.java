@@ -27,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ServiceResolverRegistry {
     @Getter
     private static final Map<String, AddressResolver<ServiceAddress>> resolvers = new ConcurrentHashMap<>();
+    private static final Map<String, AddressResolver<ServiceAddress>> discoveredResolvers = new ConcurrentHashMap<>();
 
     private ServiceResolverRegistry() {}
 
@@ -36,8 +37,12 @@ public class ServiceResolverRegistry {
      * @param name The resolver name (from {@link ServiceResolverOptions#value()}).
      * @return The address resolver, or null if no configuration exists for that name.
      */
-    public static AddressResolver<ServiceAddress> getResolver(String name) {
-        return resolvers.computeIfAbsent(name, ServiceResolverRegistry::createResolver);
+    public static synchronized AddressResolver<ServiceAddress> getResolver(String name) {
+        return resolvers.computeIfAbsent(name, key -> {
+            var resolver = createResolver(key);
+            if (resolver != null) discoveredResolvers.put(key, resolver);
+            return resolver;
+        });
     }
 
     /**
@@ -45,8 +50,14 @@ public class ServiceResolverRegistry {
      */
     public static void createAllResolvers() {
         for (var entry : ServiceResolverPreStartup.getNamedResolverOptions().entrySet()) {
-            resolvers.computeIfAbsent(entry.getKey(), ServiceResolverRegistry::createResolver);
+            getResolver(entry.getKey());
         }
+    }
+
+    /** Discard only resolver factories created from discovered declarations. Their clients own active endpoints. */
+    public static synchronized void clearDiscoveredResolvers() {
+        discoveredResolvers.forEach((name, resolver) -> resolvers.remove(name, resolver));
+        discoveredResolvers.clear();
     }
 
     private static AddressResolver<ServiceAddress> createResolver(String name) {
