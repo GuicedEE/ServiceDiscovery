@@ -243,7 +243,7 @@ class CloudIntegrationFlowTest {
 
         System.out.println("""
                 ═══════════════════════════════════════════════════════════════
-                TELEMETRY INTEGRATION (when guiced.net:telemetry is on classpath)
+                TELEMETRY INTEGRATION (when com.guicedee:telemetry is on classpath)
                 ═══════════════════════════════════════════════════════════════
 
                 When the telemetry module is present:
@@ -311,16 +311,16 @@ class CloudIntegrationFlowTest {
 
                 In your pom.xml:
                    <dependency>
-                       <groupId>guiced.net</groupId>
+                       <groupId>com.guicedee</groupId>
                        <artifactId>service-discovery</artifactId>
                    </dependency>
                    <dependency>
-                       <groupId>guiced.net</groupId>
+                       <groupId>com.guicedee</groupId>
                        <artifactId>runtime-autoconfigure</artifactId>
                    </dependency>
                    <!-- Optional: adds tracing -->
                    <dependency>
-                       <groupId>guiced.net</groupId>
+                       <groupId>com.guicedee</groupId>
                        <artifactId>telemetry</artifactId>
                    </dependency>
 
